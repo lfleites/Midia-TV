@@ -1,0 +1,142 @@
+{% extends "admin_layout.html" %}
+{% block content %}
+<div style="max-width: 1000px;">
+    <h2 style="margin-bottom: 25px;">📊 Monitoramento de Recursos</h2>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 20px;">
+
+        <div class="stat-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333;">
+            <div style="color: #f28b82; font-weight: bold; margin-bottom: 10px;">🌡️ Temperatura CPU</div>
+            <div style="font-size: 2rem;" id="temp-val">--°C</div>
+            <div id="temp-status" style="font-size: 0.8rem; margin-top: 5px; color: #888;">Monitorando...</div>
+        </div>
+
+        <div class="stat-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333;">
+            <div style="color: #aecbfa; font-weight: bold; margin-bottom: 10px;">⏱️ Uptime (Ligado há)</div>
+            <div style="font-size: 2rem;" id="uptime-val">--</div>
+        </div>
+
+        <div class="stat-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333;">
+            <div style="color: #8ab4f8; font-weight: bold; margin-bottom: 10px;">💻 Uso de CPU</div>
+            <div style="font-size: 2rem;" id="cpu-val">0%</div>
+            <div style="width: 100%; background: #444; height: 8px; border-radius: 4px; margin-top: 10px;">
+                <div id="cpu-bar" style="width: 0%; background: #8ab4f8; height: 100%; border-radius: 4px; transition: 0.5s;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+
+        <div class="stat-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333;">
+            <div style="color: #81c995; font-weight: bold; margin-bottom: 10px;">🧠 Memória RAM</div>
+            <div style="font-size: 1.5rem;"><span id="ram-used">0</span> / <span id="ram-total">0</span> GB</div>
+            <div style="width: 100%; background: #444; height: 8px; border-radius: 4px; margin-top: 10px;">
+                <div id="ram-bar" style="width: 0%; background: #81c995; height: 100%; border-radius: 4px; transition: 0.5s;"></div>
+            </div>
+        </div>
+
+        <div class="stat-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333;">
+            <div style="color: #bdc1c6; font-weight: bold; margin-bottom: 10px;">💾 Memória Swap</div>
+            <div style="font-size: 1.5rem;" id="swap-val">0%</div>
+            <div style="width: 100%; background: #444; height: 8px; border-radius: 4px; margin-top: 10px;">
+                <div id="swap-bar" style="width: 0%; background: #bdc1c6; height: 100%; border-radius: 4px; transition: 0.5s;"></div>
+            </div>
+        </div>
+
+        <div class="stat-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333;">
+            <div style="color: #fdd663; font-weight: bold; margin-bottom: 10px;">💽 Armazenamento</div>
+            <div style="font-size: 1.5rem;" id="disk-val">0% em uso</div>
+            <div style="width: 100%; background: #444; height: 8px; border-radius: 4px; margin-top: 10px;">
+                <div id="disk-bar" style="width: 0%; background: #fdd663; height: 100%; border-radius: 4px; transition: 0.5s;"></div>
+            </div>
+        </div>
+
+        <div class="stat-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333; position: relative;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="color: #8ab4f8; font-weight: bold; margin-bottom: 10px;">🌐 Rede e Internet</div>
+                <button onclick="startSpeedtest()" id="btn-speedtest" style="background: #303134; border: 1px solid #555; color: white; border-radius: 5px; cursor: pointer; padding: 2px 8px; font-size: 0.7rem;">
+                    Testar Velocidade
+                </button>
+            </div>
+
+            <div style="font-size: 1.2rem; margin-top: 5px;">
+                <span style="color: #81c995;">▼</span> <span id="net-down">0</span> KB/s<br>
+                <span style="color: #f28b82;">▲</span> <span id="net-up">0</span> KB/s
+            </div>
+
+            <div id="speedtest-result" style="display:none; margin-top: 15px; padding-top: 10px; border-top: 1px dashed #444; font-size: 0.85rem; color: #aecbfa;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Download: <b id="res-down">0</b> Mbps</span>
+                    <span>Upload: <b id="res-up">0</b> Mbps</span>
+                </div>
+                <div style="text-align: center; margin-top: 5px; color: #888;">Ping: <span id="res-ping">0</span>ms</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function startSpeedtest() {
+        const btn = document.getElementById('btn-speedtest');
+        const resultDiv = document.getElementById('speedtest-result');
+
+        btn.innerText = "Testando...";
+        btn.disabled = true;
+        resultDiv.style.display = "block";
+        resultDiv.style.opacity = "0.5";
+
+        fetch('/monitor/api/speedtest', { method: 'POST', headers: csrfHeaders() })
+            .then(response => response.json())
+            .then(data => {
+                if(data.error) {
+                    alert("Erro no teste: " + data.error);
+                } else {
+                    document.getElementById('res-down').innerText = data.download;
+                    document.getElementById('res-up').innerText = data.upload;
+                    document.getElementById('res-ping').innerText = data.ping;
+                    resultDiv.style.opacity = "1";
+                }
+            })
+            .finally(() => {
+                btn.innerText = "Testar Velocidade";
+                btn.disabled = false;
+            });
+    }
+    function updateStats() {
+        fetch('/monitor/api/stats')
+            .then(response => response.json())
+            .then(data => {
+                // Temperatura com alerta de cor
+                const tempVal = document.getElementById('temp-val');
+                tempVal.innerText = (data.temp && data.temp !== "N/A") ? data.temp + '°C' : 'N/A';
+                if(data.temp > 75) tempVal.style.color = '#ff6b6b';
+                else if(data.temp > 60) tempVal.style.color = '#f39c12';
+                else tempVal.style.color = 'white';
+
+                document.getElementById('uptime-val').innerText = data.uptime;
+                document.getElementById('cpu-val').innerText = data.cpu + '%';
+                document.getElementById('cpu-bar').style.width = data.cpu + '%';
+
+                document.getElementById('ram-used').innerText = data.ram_used;
+                document.getElementById('ram-total').innerText = data.ram_total;
+                document.getElementById('ram-bar').style.width = data.ram_percent + '%';
+
+                document.getElementById('disk-val').innerText = data.disk_percent + '%';
+                document.getElementById('disk-bar').style.width = data.disk_percent + '%';
+
+                // Atualiza Rede (Velocidade instantânea)
+                document.getElementById('net-down').innerText = data.net_down;
+                document.getElementById('net-up').innerText = data.net_up;
+
+                // Atualiza Swap
+                document.getElementById('swap-val').innerText = data.swap_percent + '%';
+                document.getElementById('swap-bar').style.width = data.swap_percent + '%';
+            })
+            .catch(err => console.error("Erro ao buscar stats:", err));
+    }
+
+    setInterval(updateStats, 2000);
+    updateStats();
+</script>
+{% endblock %}

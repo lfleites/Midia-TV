@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestor de Arquivos</title>
+    <style>
+        body { background: #0d1117; color: white; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .loader { border: 4px solid #30363d; border-top: 4px solid #238636; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .btn { padding: 10px 20px; background: #238636; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="loader"></div>
+    <h3>Conectando ao Gestor de Arquivos...</h3>
+    <p>Aguarde o redirecionamento para a porta {{ porta }}</p>
+    <a id="fb-link" class="btn" href="#">Acessar Manualmente</a>
+
+    <script>
+        const portaFB = "{{ porta }}";
+        const urlFB = `http://${window.location.hostname}:${portaFB}`;
+
+        document.getElementById('fb-link').href = urlFB;
+
+        // Redireciona automaticamente após 1 segundo
+        setTimeout(() => {
+            window.location.href = urlFB;
+        }, 1000);
+    </script>
+</body>
+</html>

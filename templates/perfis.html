@@ -1,0 +1,131 @@
+{% extends "admin_layout.html" %}
+{% block content %}
+<style>
+    .perfil-card { background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px; }
+    .perfil-card h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+    .perfil-card label { display: block; margin-bottom: 6px; color: #ccc; font-size: 0.9rem; }
+    .perfil-card input[type="text"], .perfil-card input[type="password"], .perfil-card select {
+        width: 100%; box-sizing: border-box; padding: 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: white;
+    }
+    .checks { display: flex; flex-direction: column; gap: 8px; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+    .botao { background: #0078d4; color: white; border: none; border-radius: 6px; padding: 12px 18px; font-weight: bold; cursor: pointer; }
+    .botao.verde { background: #188038; }
+    .botao.perigo { background: #d93025; }
+    .aviso { background: rgba(211, 47, 47, 0.75); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .ok { background: rgba(0, 128, 0, 0.7); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .muted { color: #9aa0a6; }
+    .marca { font-size: 0.8rem; color: #8ab4f8; font-weight: normal; }
+</style>
+
+<h1>Perfis</h1>
+<p class="muted">Cada perfil tem a própria lista de aplicativos e a própria home. A senha é opcional. Sem senha, a tela de entrada abre o perfil com um toque.</p>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <div class="{{ 'ok' if category == 'success' else 'aviso' }}">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+<div class="perfil-card">
+    <h2>Novo perfil</h2>
+    <form method="POST" action="{{ url_for('criar_perfil') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="grade">
+            <div>
+                <label for="novo-nome">Nome</label>
+                <input id="novo-nome" name="nome" type="text" required autocomplete="off">
+            </div>
+            <div>
+                <label for="novo-senha">Senha (opcional)</label>
+                <input id="novo-senha" name="senha" type="password" autocomplete="new-password">
+            </div>
+        </div>
+        {% if usuario and usuario.admin %}
+        <label style="margin-top: 14px;"><input type="checkbox" name="admin" value="1"> Administrador da máquina (pode desligar e reiniciar)</label>
+        {% endif %}
+        <div class="acoes">
+            <button class="botao verde" type="submit">Criar perfil</button>
+        </div>
+    </form>
+</div>
+
+{% for perfil in perfis %}
+<div class="perfil-card">
+    <h2>
+        {{ perfil.nome }}
+        {% if usuario and usuario.id == perfil.id %}<span class="marca">esta conta</span>{% endif %}
+    </h2>
+    <p class="muted">
+        {% if perfil.tem_senha %}Entra com senha.{% else %}Entra com um toque.{% endif %}
+        {% if perfil.admin %} Administrador da máquina.{% endif %}
+    </p>
+
+    {% if usuario and (usuario.admin or usuario.id == perfil.id) %}
+    <form method="POST" action="{{ url_for('salvar_perfil_web', usuario_id=perfil.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="grade">
+            <div>
+                <label for="nome-{{ perfil.id }}">Nome</label>
+                <input id="nome-{{ perfil.id }}" name="nome" type="text" value="{{ perfil.nome }}" required autocomplete="off">
+            </div>
+            <div>
+                <label for="senha-{{ perfil.id }}">Nova senha</label>
+                <input id="senha-{{ perfil.id }}" name="senha" type="password" autocomplete="new-password" placeholder="Em branco mantém a atual">
+            </div>
+            <div>
+                <label for="icone-{{ perfil.id }}">Tamanho dos ícones</label>
+                <select id="icone-{{ perfil.id }}" name="icon_size">
+                    <option value="pequeno" {% if perfil.config.icon_size == 'pequeno' %}selected{% endif %}>Pequeno</option>
+                    <option value="normal" {% if perfil.config.icon_size == 'normal' %}selected{% endif %}>Normal</option>
+                    <option value="grande" {% if perfil.config.icon_size == 'grande' %}selected{% endif %}>Grande</option>
+                </select>
+            </div>
+            <div>
+                <label for="cidade-{{ perfil.id }}">Cidade do clima</label>
+                <input id="cidade-{{ perfil.id }}" name="city" type="text" value="{{ perfil.config.city }}">
+            </div>
+            <div>
+                <label for="papel-{{ perfil.id }}">Papel de parede</label>
+                <select id="papel-{{ perfil.id }}" name="active_wallpaper">
+                    <option value="">Nenhum</option>
+                    {% for wp in wallpapers %}
+                    <option value="{{ wp }}" {% if perfil.config.active_wallpaper == wp %}selected{% endif %}>{{ wp }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <span style="display:block; margin-bottom: 6px; color: #ccc; font-size: 0.9rem;">Widgets da home</span>
+                <div class="checks">
+                    <label><input type="checkbox" name="show_clock" value="1" {% if perfil.config.show_clock %}checked{% endif %}> Relógio</label>
+                    <label><input type="checkbox" name="show_monitor" value="1" {% if perfil.config.show_monitor %}checked{% endif %}> Monitor de hardware</label>
+                    <label><input type="checkbox" name="show_weather" value="1" {% if perfil.config.show_weather %}checked{% endif %}> Clima</label>
+                    <label><input type="checkbox" name="show_volume" value="1" {% if perfil.config.show_volume %}checked{% endif %}> Volume</label>
+                </div>
+            </div>
+        </div>
+        <div class="checks" style="margin-top: 14px;">
+            {% if perfil.tem_senha %}
+            <label><input type="checkbox" name="remover_senha" value="1"> Remover a senha e entrar com um toque</label>
+            {% endif %}
+            {% if usuario.admin %}
+            <label><input type="checkbox" name="admin" value="1" {% if perfil.admin %}checked{% endif %}> Administrador da máquina</label>
+            {% endif %}
+        </div>
+        <div class="acoes">
+            <button class="botao" type="submit">Salvar perfil</button>
+        </div>
+    </form>
+    {% if usuario.admin and usuario.id != perfil.id %}
+    <form method="POST" action="{{ url_for('excluir_perfil', usuario_id=perfil.id) }}" onsubmit="return confirm('Excluir o perfil {{ perfil.nome }}? A lista de aplicativos deste perfil também sai.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="botao perigo" type="submit">Excluir perfil</button>
+    </form>
+    {% endif %}
+    {% else %}
+    <p class="muted">Somente um administrador altera este perfil.</p>
+    {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

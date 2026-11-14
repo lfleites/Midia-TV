@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Configurações HTPC</title>
+    <script>
+        function csrfToken() {
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.getAttribute("content") : "";
+        }
+        function csrfHeaders(extra) {
+            var headers = {"X-CSRF-Token": csrfToken()};
+            if (extra) {
+                for (var chave in extra) headers[chave] = extra[chave];
+            }
+            return headers;
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <style>
+        :root { --sidebar-width: 260px; --bg-dark: #121212; --bg-card: #202124; --accent: #8ab4f8; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg-dark); color: white; display: flex; }
+
+        /* Menu Lateral */
+        .sidebar { width: var(--sidebar-width); height: 100vh; background: var(--bg-card); border-right: 1px solid #333; position: fixed; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 25px; font-size: 1.2rem; font-weight: bold; border-bottom: 1px solid #333; color: var(--accent); }
+        .sidebar-menu { list-style: none; padding: 15px 0; margin: 0; flex-grow: 1; }
+        .menu-item { padding: 15px 25px; display: flex; align-items: center; text-decoration: none; color: #aaa; transition: 0.3s; }
+        .menu-item:hover { background: #2d2f31; color: white; }
+        .menu-item.active { background: #3c4043; color: var(--accent); border-left: 4px solid var(--accent); }
+
+        /* Área de Conteúdo */
+        .main-content { margin-left: var(--sidebar-width); padding: 40px; width: 100%; min-height: 100vh; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="sidebar-header">HTPC Config</div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="/admin" class="menu-item {{ 'active' if request.path == '/admin' }}">
+                📱 Aplicativos
+                </a>
+            </li>
+            <li>
+                <a href="/perfis" class="menu-item {{ 'active' if request.path.startswith('/perfis') }}">
+                👤 Perfis
+                </a>
+            </li>
+
+            <li style="padding: 10px 25px; font-size: 0.75rem; color: #666; text-transform: uppercase; letter-spacing: 1px;">
+                Módulos
+            </li>
+
+            {% for mod in modulos_sidebar %}
+            <li>
+                <a href="{{ mod.rota }}" class="menu-item {{ 'active' if request.path.startswith(mod.rota) }}">
+                    <span style="margin-right: 10px;">{{ mod.icone }}</span> {{ mod.nome }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <div style="padding: 20px; border-top: 1px solid #333;">
+            {% if usuario %}
+            <div style="padding: 0 25px 8px; color: #bbb; font-size: 0.85rem;">{{ usuario.nome }}</div>
+            {% endif %}
+            <a href="/" class="menu-item" style="color: #8ab4f8;">🏠 Tela inicial</a>
+            <form method="POST" action="/sair" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="menu-item" style="width: 100%; background: none; border: none; color: #ff6b6b; cursor: pointer; font: inherit; text-align: left;">Sair</button>
+            </form>
+        </div>
+    </nav>
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

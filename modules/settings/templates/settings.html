@@ -1,0 +1,136 @@
+{% extends "admin_layout.html" %}
+{% block content %}
+<div style="padding: 20px; color: white; font-family: sans-serif;">
+    <h1>🖼️ Personalização da Home</h1>
+    <p style="color:#aaa;">A ordem e a exibição dos aplicativos ficam em <a href="/admin" style="color:#8ab4f8;">Aplicativos</a>. Contas, senha e a home de cada pessoa ficam em <a href="/perfis" style="color:#8ab4f8;">Perfis</a>.</p>
+
+    <div style="background: #202124; padding: 20px; border-radius: 10px; border: 1px solid #333; margin-bottom: 20px;">
+        <h3>👤 Perfis</h3>
+        <p style="color:#aaa;">Crie um perfil, troque o nome, defina ou remova a senha e ajuste ícones, clima, widgets e papel de parede de cada um.</p>
+        <a href="/perfis" style="display:inline-block; background:#0078d4; color:white; text-decoration:none; padding:10px 16px; border-radius:6px; font-weight:bold;">Gerenciar perfis</a>
+    </div>
+
+    <div style="background: #202124; padding: 20px; border-radius: 10px; border: 1px solid #333; margin-bottom: 20px;">
+        <h3>📤 Enviar Novo Papel de Parede</h3>
+        <input type="file" id="wallpaperInput" style="margin-top: 10px;">
+        <button onclick="uploadFile()" style="background: #27ae60; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-left: 10px;">Enviar</button>
+    </div>
+
+    <div style="background: #202124; padding: 20px; border-radius: 10px; border: 1px solid #333;">
+        <h3>🌆 Escolha o Wallpaper da Home</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; margin-top: 15px;">
+            {% for wp in wallpapers %}
+            <div data-wallpaper="{{ wp }}" onclick="setActive(this.dataset.wallpaper)" style="cursor: pointer; border: 2px solid transparent; border-radius: 8px; overflow: hidden; transition: 0.3s;" onmouseover="this.style.borderColor='#2980b9'" onmouseout="this.style.borderColor='transparent'">
+                <img src="/static/uploads/wallpapers/{{ wp }}" style="width: 100%; height: 100px; object-fit: cover;">
+                <p style="font-size: 0.8em; text-align: center; background: #121212; margin: 0; padding: 5px;">{{ wp }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div style="background: #202124; padding: 20px; border-radius: 10px; border: 1px solid #333; margin-top: 20px;">
+    <h3>🧩 Gerenciar Widgets da Home</h3>
+    <p style="color: #888; font-size: 0.85rem;">Ative ou desative os widgets na tela inicial (Máximo 3).</p>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
+        <label><input type="checkbox" id="check-clock" checked> Exibir Relógio Digital</label>
+        <label><input type="checkbox" id="check-monitor" checked> Exibir Monitor de Hardware</label>
+        <label><input type="checkbox" id="check-weather" checked> Exibir Clima</label>
+        <label><input type="checkbox" id="check-volume" checked> Exibir Controle de Volume</label>
+    </div>
+
+    <button onclick="salvarWidgets()" style="margin-top: 15px; background: #2980b9; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer;">
+        Aplicar Widgets
+    </button>
+</div>
+
+<div style="background: #202124; padding: 20px; border-radius: 10px; border: 1px solid #333; margin-top: 20px;">
+    <h3>🌍 Localização do Clima</h3>
+    <input type="text" id="cityInput" placeholder="Ex: São Paulo, BR" style="padding: 10px; border-radius: 5px; border: none; width: 60%;">
+    <button onclick="salvarCidade()" style="background: #f39c12; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer;">Salvar Cidade</button>
+</div>
+
+<script>
+function salvarCidade() {
+    const cidade = document.getElementById('cityInput').value;
+    fetch('/settings/api/set-city', {
+        method: 'POST',
+        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ city: cidade })
+    }).then(r => r.json()).then(data => alert(data.message));
+}
+// Ajuste na função salvarWidgets para incluir o checkbox do clima
+function salvarWidgets() {
+    const clock = document.getElementById('check-clock').checked;
+    const monitor = document.getElementById('check-monitor').checked;
+    const weather = document.getElementById('check-weather').checked;
+
+    fetch('/settings/api/save-widgets', {
+        method: 'POST',
+        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ clock: clock, monitor: monitor, weather: weather })
+    }).then(() => window.location.href = '/');
+}
+</script>
+
+<script>
+function uploadFile() {
+    const fileInput = document.getElementById('wallpaperInput');
+    if (!fileInput.files[0]) {
+        alert("Selecione um arquivo primeiro!");
+        return;
+    }
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    // Corrigido para bater com a rota do routes.py (/api/upload)
+    fetch('/settings/api/upload', {
+        method: 'POST',
+        headers: csrfHeaders(),
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        if(data.status === "success") {
+            alert("Wallpaper enviado!");
+            location.reload();
+        } else {
+            alert("Erro ao enviar.");
+        }
+    });
+}
+
+function setActive(filename) {
+    fetch('/settings/api/set-active', {
+        method: 'POST',
+        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ filename: filename })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if(data.status === "success") {
+            alert("Papel de parede definido para a Home!");
+        }
+    });
+}
+function salvarWidgets() {
+    const clock = document.getElementById('check-clock').checked;
+    const monitor = document.getElementById('check-monitor').checked;
+    const weather = document.getElementById('check-weather').checked;
+    const volume = document.getElementById('check-volume').checked; // Novo
+
+    fetch('/settings/api/save-widgets', {
+        method: 'POST',
+        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+            clock: clock,
+            monitor: monitor,
+            weather: weather,
+            volume: volume
+        })
+    }).then(() => window.location.href = '/');
+}
+</script>
+
+{% endblock %}

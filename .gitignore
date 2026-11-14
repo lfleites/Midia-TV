@@ -1,0 +1,17 @@
+venv/
+__pycache__/
+*.py[cod]
+
+# Criados na primeira execução. Ficam na máquina.
+data/*
+!data/.gitkeep
+config.json
+
+# Pastas de cada pessoa no gestor de arquivos.
+users/*
+!users/.gitkeep
+
+*.log
+logs_teste.txt
+*.old
+backup_*/

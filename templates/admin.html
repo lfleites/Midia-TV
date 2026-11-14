@@ -1,0 +1,237 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div style="padding: 15px; margin-bottom: 20px; border-radius: 8px;
+                      background-color: {{ 'rgba(0,128,0,0.7)' if category == 'success' else 'rgba(211,47,47,0.7)' }};
+                      color: white; border: 1px solid white; text-align: center;">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <h3 style="color: #888; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;" id="titulo-form">Gerenciar aplicativos</h3>
+    <p style="color: #888; margin-top: 0;">A ordem desta lista é a ordem da tela inicial. Ocultar tira o aplicativo da tela sem apagar. Os aplicativos padrão não podem ser excluídos.</p>
+
+    <div class="admin-card" style="background: #202124; padding: 25px; border-radius: 12px; margin-bottom: 30px; border: 1px solid #333;">
+        <form action="/admin/add" method="POST" id="form-admin">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="app_id" id="field-id">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <input type="text" name="nome" id="field-nome" placeholder="Nome (Ex: Netflix)" required style="padding: 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: white;">
+                <input type="url" name="url" id="field-url" placeholder="URL (https://...)" required style="padding: 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: white;">
+                <input type="text" name="icone" id="field-icone" placeholder="URL do Ícone (Vazio para automático)" style="padding: 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: white;">
+                <input type="text" name="categoria" id="field-categoria" placeholder="Categorias (Ex: Streaming, Jogos)" style="padding: 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: white;">
+            </div>
+
+            <small style="color: #888; display: block; margin: 5px 0 15px;">Separe categorias por vírgula.</small>
+
+            <div style="margin-bottom: 20px;">
+                <label style="cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" name="visivel" id="field-visivel" checked style="width: 18px; height: 18px;">
+                    Exibir na tela inicial
+                </label>
+            </div>
+
+            <button type="submit" id="btn-submit" style="background: #0078d4; color: white; padding: 12px 25px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Adicionar aplicativo</button>
+            <button type="button" id="btn-cancelar" style="display:none; background:#444; color: white; padding: 12px 25px; border: none; border-radius: 6px; margin-left: 10px; cursor: pointer;" onclick="resetarForm()">Cancelar</button>
+        </form>
+    </div>
+
+    <hr style="margin: 40px 0; border: 0; border-top: 1px solid #333;">
+
+    <div class="admin-card" style="background: #202124; padding: 25px; border-radius: 12px; margin-bottom: 30px; border: 1px solid #333;">
+        <h4 style="margin-top: 0; color: #4facfe;">🎨 Aparência da Interface</h4>
+
+        <form action="/admin/settings" method="POST" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div>
+                <label style="display: block; margin-bottom: 8px; color: #ccc; font-size: 0.9rem;">Tamanho dos Ícones:</label>
+                <select name="icon_size" style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: white; cursor: pointer;">
+                    <option value="pequeno" {% if icon_size == 'pequeno' %}selected{% endif %}>Pequeno (70px)</option>
+                    <option value="normal" {% if icon_size == 'normal' %}selected{% endif %}>Normal (95px)</option>
+                    <option value="grande" {% if icon_size == 'grande' %}selected{% endif %}>Grande (120px)</option>
+                </select>
+            </div>
+
+            <button type="submit" style="background: #27ae60; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                Aplicar Mudanças
+            </button>
+        </form>
+    </div>
+
+    <div class="admin-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333; margin-top: 20px;">
+
+        <div class="admin-card" style="background: #202124; padding: 20px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px;">
+                <h4>📁 Criar Nova Pasta</h4>
+                <form action="/admin/folder/add" method="POST" style="display: flex; gap: 10px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="text" name="nome_pasta" placeholder="Nome da Pasta (Ex: Streaming)" required
+                           style="flex-grow: 1; padding: 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: white;">
+                    <button type="submit" style="background: #0078d4; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                        Criar Pasta
+                    </button>
+                </form>
+        </div>
+
+        <h4>📂 Pastas Atuais</h4>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            {% for folder in folders %}
+            <div style="background: #333; padding: 10px 15px; border-radius: 8px; display: flex; align-items: center; gap: 10px;">
+                <span>{{ folder.nome }} ({{ folder.apps|length }} apps)</span>
+                <a href="javascript:void(0)"
+                   onclick="if(confirm('Excluir esta pasta?')) acaoSilenciosa(event, '/admin/folder/delete/{{ folder.id }}')"
+                   style="text-decoration: none; color: white; background: #d11a2a; padding: 5px 10px; border-radius: 6px; font-weight: bold; font-size: 0.75rem;">Excluir</a>
+            </div>
+            {% else %}
+            <p style="color: #666;">Nenhuma pasta criada.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <input type="text" id="busca-admin" placeholder="🔍 Pesquisar na lista de apps..."
+           onkeyup="filtrarAdmin()" style="margin: 25px 0; border: 1px solid #444; width: 100%; padding: 15px; border-radius: 10px; background: #202124; color: white; font-size: 1rem;">
+
+    <div class="list-container" id="lista-apps-admin" style="display: flex; flex-direction: column; gap: 10px;">
+        {% for app in apps %}
+        <div class="app-list-item" data-nome="{{ app.nome | lower }}"
+             style="display: flex; align-items: center; background: #202124; padding: 15px; border-radius: 10px; border: 1px solid #333;{% if not app.visivel %} opacity: 0.55;{% endif %}">
+
+            <div style="display: flex; flex-direction: column; margin-right: 20px; gap: 4px;">
+                <a href="javascript:void(0)" onclick="acaoSilenciosa(event, '{{ url_for('reorder_app', app_id=app.id, direction='up') }}')" style="text-decoration:none; color:#888; background:#121212; padding: 0 8px; border-radius:4px; border: 1px solid #444;">▲</a>
+                <a href="javascript:void(0)" onclick="acaoSilenciosa(event, '{{ url_for('reorder_app', app_id=app.id, direction='down') }}')" style="text-decoration:none; color:#888; background:#121212; padding: 0 8px; border-radius:4px; border: 1px solid #444;">▼</a>
+            </div>
+
+            <img src="{{ app.icone_url }}" width="45" height="45" style="margin-right: 20px; object-fit: contain; border-radius: 8px; background: #121212; padding: 5px;">
+
+            <div style="flex-grow: 1;">
+                <strong style="font-size: 1.1rem; color: white;">{{ app.nome }}</strong>
+                {% if app.builtin_key %}<span style="margin-left: 8px; font-size: 0.7rem; color: #8ab4f8; border: 1px solid #8ab4f8; border-radius: 999px; padding: 1px 8px;">Padrão</span>{% endif %}
+                {% if not app.visivel %}<span style="margin-left: 8px; font-size: 0.7rem; color: #f39c12; border: 1px solid #f39c12; border-radius: 999px; padding: 1px 8px;">Oculto</span>{% endif %}
+                <div style="font-size: 0.8rem; color: #888;">{{ app.categorias | join(', ') }}</div>
+
+                <form action="/admin/folder/move_app" method="POST" style="margin-top: 8px; display: flex; gap: 5px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="app_id" value="{{ app.id }}">
+                    <select name="folder_id" onchange="moverAppSilencioso(this.form)" style="background: #121212; color: #aaa; border: 1px solid #444; border-radius: 4px; font-size: 0.75rem; padding: 2px 5px; cursor: pointer;">
+                        <option value="">📁 Mover para...</option>
+                        <option value="none">-- Fora de Pastas --</option>
+                        {% for f in folders %}
+                            <option value="{{ f.id }}">{{ f.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn-editar"
+                        data-id="{{ app.id }}"
+                        data-nome="{{ app.nome }}"
+                        data-url="{{ app.url_ou_comando }}"
+                        data-icone="{{ app.icone_url }}"
+                        data-categoria="{{ app.categorias | join(', ') }}"
+                        data-visivel="{{ 'true' if app.visivel else 'false' }}"
+                        data-builtin="{{ 'true' if app.builtin_key else 'false' }}"
+                        style="padding: 8px 18px; background:#f39c12; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Editar</button>
+
+                <a href="javascript:void(0)" onclick="acaoSilenciosa(event, '{{ url_for('alternar_visibilidade', app_id=app.id) }}')"
+                   style="text-decoration: none; color: white; background: #555; padding: 8px 18px; border-radius: 6px; font-weight: bold; font-size: 0.85rem;">{{ 'Exibir' if not app.visivel else 'Ocultar' }}</a>
+
+                {% if not app.builtin_key %}
+                <a href="javascript:void(0)" onclick="if(confirm('Excluir este aplicativo?')) acaoSilenciosa(event, '{{ url_for('delete_shortcut', app_id=app.id) }}')"
+                   style="text-decoration: none; color: white; background: #d11a2a; padding: 8px 18px; border-radius: 6px; font-weight: bold; font-size: 0.85rem;">Excluir</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <script>
+    // --- LÓGICA DE PERSISTÊNCIA DE SCROLL ---
+    window.addEventListener('beforeunload', () => {
+        localStorage.setItem('admin_scroll_pos', window.scrollY);
+    });
+
+    window.addEventListener('load', () => {
+        const pos = localStorage.getItem('admin_scroll_pos');
+        if (pos) {
+            window.scrollTo(0, parseInt(pos));
+            localStorage.removeItem('admin_scroll_pos');
+        }
+    });
+
+    // --- FUNÇÕES AJAX ---
+    async function acaoSilenciosa(event, url) {
+        if (event) event.preventDefault();
+        try {
+            const response = await fetch(url, { method: "POST", headers: csrfHeaders() });
+            if (response.ok) {
+                location.reload();
+            }
+        } catch (error) {
+            console.error("Erro:", error);
+        }
+    }
+
+    async function moverAppSilencioso(form) {
+        const formData = new FormData(form);
+        try {
+            await fetch(form.action, { method: 'POST', body: formData });
+            location.reload();
+        } catch (error) {
+            console.error("Erro ao mover:", error);
+        }
+    }
+
+    // --- FILTRO E FORMULÁRIO ---
+    function filtrarAdmin() {
+        let input = document.getElementById('busca-admin').value.toLowerCase();
+        let itens = document.querySelectorAll('#lista-apps-admin .app-list-item');
+        itens.forEach(item => {
+            let nome = item.getAttribute('data-nome');
+            item.style.display = nome.includes(input) ? "flex" : "none";
+        });
+    }
+
+    document.querySelectorAll(".btn-editar").forEach(function(botao) {
+        botao.addEventListener("click", function() {
+            preencherForm(
+                botao.dataset.id,
+                botao.dataset.nome,
+                botao.dataset.url,
+                botao.dataset.icone,
+                botao.dataset.categoria,
+                botao.dataset.visivel === "true"
+            );
+        });
+    });
+
+    function preencherForm(id, nome, url, icone, categoria, visivel) {
+        document.getElementById('field-id').value = id;
+        document.getElementById('field-nome').value = nome;
+        document.getElementById('field-url').value = url;
+        document.getElementById('field-icone').value = icone;
+        document.getElementById('field-categoria').value = categoria;
+        document.getElementById('field-visivel').checked = visivel;
+
+        document.getElementById('titulo-form').innerText = "Editando: " + nome;
+        document.getElementById('btn-submit').innerText = "Salvar alterações";
+        document.getElementById('btn-submit').style.background = "#27ae60";
+        document.getElementById('btn-cancelar').style.display = "inline-block";
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function resetarForm() {
+        document.getElementById('form-admin').reset();
+        document.getElementById('field-id').value = "";
+        document.getElementById('titulo-form').innerText = "Gerenciar aplicativos";
+        document.getElementById('btn-submit').innerText = "Adicionar aplicativo";
+        document.getElementById('btn-submit').style.background = "#0078d4";
+        document.getElementById('btn-cancelar').style.display = "none";
+    }
+    </script>
+{% endblock %}

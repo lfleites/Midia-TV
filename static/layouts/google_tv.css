@@ -1,0 +1,47 @@
+/* static/layouts/google_tv.css */
+body {
+    background-color: #0f1014;
+    color: white;
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0; padding: 40px;
+}
+
+.layout-googletv .section-title {
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+    color: #e8eaed;
+}
+
+.banner-container {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    padding-bottom: 30px;
+}
+
+.card {
+    min-width: 250px;
+    height: 140px;
+    background: #202124;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s, border 0.3s;
+    cursor: pointer;
+    text-decoration: none;
+    color: white;
+}
+
+.card:hover, .card:focus {
+    transform: scale(1.1);
+    border: 3px solid white;
+    outline: none;
+}
+
+.card img {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 10px;
+}
